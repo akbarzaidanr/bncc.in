@@ -1,5 +1,13 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://z:5000'
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'http://z:3000'
+const resolvePublicUrl = (raw: string | undefined, devFallback: string): string => {
+    const trimmed = raw?.trim() || ''
+    if (process.env.NODE_ENV === 'production') {
+        return trimmed.replace(/\/+$/, '')
+    }
+    return (trimmed || devFallback).replace(/\/+$/, '')
+}
+
+const API_URL = resolvePublicUrl(process.env.NEXT_PUBLIC_API_URL, 'http://localhost:5000')
+const SITE_URL = resolvePublicUrl(process.env.NEXT_PUBLIC_SITE_URL, 'http://localhost:3000')
 
 const getToken = () => {
     if (typeof window !== 'undefined') {
@@ -62,20 +70,12 @@ export const auth = {
             if (error instanceof Error) throw error
             throw new Error('Network error. Please check your connection.')
         }
-    },
-
-    logout: async () => {
-        const res = await fetch(`${API_URL}/auth/logout`, {
-            method: 'POST',
-            headers: getAuthHeaders()
-        })
-        return res.json()
     }
 }
 export const password = {
     forgot: async (email: string) => {
         try {
-            const res = await fetch(`${API_URL}/forgot-password`, {
+            const res = await fetch(`${API_URL}/auth/forgot-password`, {
                 method: 'POST',
                 headers: { 
                     'Content-Type': 'application/json',
@@ -100,7 +100,7 @@ export const password = {
 
     reset: async (token: string, password: string) => {
         try {
-            const res = await fetch(`${API_URL}/reset-password`, {
+            const res = await fetch(`${API_URL}/auth/reset-password`, {
                 method: 'POST',
                 headers: { 
                     'Content-Type': 'application/json',
@@ -152,16 +152,6 @@ export const links = {
         const data = await res.json()
         if (!res.ok) throw new Error(data.message || 'Failed to update link')
         return data
-    },
-
-    delete: async (id: string) => {
-        const res = await fetch(`${API_URL}/api/links/${id}`, {
-            method: 'DELETE',
-            headers: getAuthHeaders()
-        })
-        const data = await res.json()
-        if (!res.ok) throw new Error(data.message || data.error || 'Failed to delete link')
-        return data
     }
 }
 
@@ -192,16 +182,6 @@ export const qrs = {
         })
         const data = await res.json()
         if (!res.ok) throw new Error(data.message || 'Failed to update QR')
-        return data
-    },
-
-    delete: async (id: string) => {
-        const res = await fetch(`${API_URL}/api/qrs/${id}`, {
-            method: 'DELETE',
-            headers: getAuthHeaders()
-        })
-        const data = await res.json()
-        if (!res.ok) throw new Error(data.message || 'Failed to delete QR')
         return data
     }
 }
@@ -235,7 +215,7 @@ export const analytics = {
 }
 
 export const getLoginRedirectUrl = (token: string) => {
-    return `${SITE_URL}?token=${token}`
+    return SITE_URL ? `${SITE_URL}?token=${token}` : `/?token=${token}`
 }
 
 export { API_URL, SITE_URL }
